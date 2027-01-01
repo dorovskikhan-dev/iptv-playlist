@@ -1,0 +1,26 @@
+name: Refresh IPTV playlist
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check streams and rebuild playlist
+        shell: pwsh
+        run: ./update-playlist.ps1 -OutputPath ./russia-kazakhstan-verified.m3u -ReportPath ./availability-report.txt -TimeoutSec 3 -ThrottleLimit 48
+
+      - name: Commit changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add russia-kazakhstan-verified.m3u availability-report.txt
+          git diff --cached --quiet || (git commit -m 'Refresh checked IPTV playlist' && git push)
